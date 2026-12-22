@@ -1,0 +1,447 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "6d79e768-4e66-4b8d-8702-f452f39fccad",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=생태교육+OR+환경교육+OR+생물다양성&hl=ko&gl=KR&ceid=KR:ko",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        0
+      ],
+      "id": "a5e7115b-476f-49ea-adfb-6f8893f547a3",
+      "name": "RSS Read",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "875ebd89-540a-4034-92a0-a9d14f0afff6",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "생태|생물다양성|환경교육|멸종위기|서식지|습지|외래종|숲",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        400,
+        -64
+      ],
+      "id": "1be70483-b5ad-47ee-9d80-b937f5ebbb81",
+      "name": "Filter",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.guid || $json.link }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        608,
+        -112
+      ],
+      "id": "c7c78956-071b-49c0-9595-2a1adc2768d9",
+      "name": "Remove Duplicates",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        848,
+        -64
+      ],
+      "id": "8af3b983-e349-410c-916f-5e2aba129024",
+      "name": "Limit",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "cc931ef3-b9c7-4d1a-bd34-c738814026d5",
+              "leftValue": "={{ $json.link }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1040,
+        -160
+      ],
+      "id": "2c16cb11-5ac6-4bbb-9975-7c2198e98da1",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "오늘 조건에 맞는 새 기사 없음",
+        "message": "오늘 조건에 맞는 새 기사 없음",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1280,
+        -16
+      ],
+      "id": "de44705c-30f9-4236-be2b-fd909c4b44f2",
+      "name": "Send a message",
+      "webhookId": "083ae5ca-f1b6-4d7a-ad2e-0ebc32f5f003",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "A9nDiuxkpHJ4gGIj",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.8-flash",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.8 Flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=너는 생태교육 강사를 돕는 조수다. 아래 기사를 읽고 JSON으로만 답하라.\n- summary: 3줄 이내 요약, 줄마다 \"- \"로 시작\n- category: 생물다양성, 기후변화, 습지와 하천, 숲과 도시생태, 해양생태, 자원순환, 생태교육 정책 중 하나\n- class_idea: 초등 고학년 대상 활동 아이디어 1문장\n제목: {{ $json.title }}\n내용: {{ $json.contentSnippet }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1232,
+        -224
+      ],
+      "id": "a7894a66-16a8-4f0d-a581-765e6135eace",
+      "name": "Message a model",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xlTZcVZG5BYg7YLe",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "43c0cf4d-26bb-80b2-8b38-000beffb9d1c",
+          "mode": "list",
+          "cachedResultName": "43c0cf4d-26bb-80b2-8b38-000beffb9d1c",
+          "cachedResultUrl": "https://app.notion.com/p/43c0cf4d26bb809597aee2ed40aec13e"
+        },
+        "title": "={{ $('Limit').item.json.title }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "=요약|rich_text",
+              "textContent": "={{ JSON.parse($('Message a model').item.json.content.parts[0].text.replace(/```json|```/g, '').trim()).summary }}"
+            },
+            {
+              "key": "=원문링크|url",
+              "urlValue": "={{ $('Limit').item.json.link }}"
+            },
+            {
+              "key": "=발행일시|date",
+              "date": "={{ $('Limit').item.json.isoDate }}"
+            },
+            {
+              "key": "=Guid|rich_text",
+              "textContent": "={{ $('Limit').item.json.guid || $('Limit').item.json.link }}"
+            },
+            {
+              "key": "=분야|select",
+              "selectValue": "={{ JSON.parse($('Message a model').item.json.content.parts[0].text.replace(/```json|```/g, '').trim()).category.trim() }}"
+            },
+            {
+              "key": "=수업아이디어|rich_text",
+              "textContent": "={{ JSON.parse($('Message a model').item.json.content.parts[0].text.replace(/```json|```/g, '').trim()).class_idea }}"
+            },
+            {
+              "key": "=상태|select",
+              "selectValue": "=완료"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        1536,
+        -336
+      ],
+      "id": "80304fad-dc51-46a9-b7d1-c85e5f0d42ec",
+      "name": "Create a database page",
+      "retryOnFail": true,
+      "credentials": {
+        "notionApi": {
+          "id": "xCu3z4vba4yjQ5F8",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "43c0cf4d-26bb-80b2-8b38-000beffb9d1c",
+          "mode": "list",
+          "cachedResultName": "43c0cf4d-26bb-80b2-8b38-000beffb9d1c",
+          "cachedResultUrl": "https://app.notion.com/p/43c0cf4d26bb809597aee2ed40aec13e"
+        },
+        "title": "={{ $('Limit').item.json.title }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "=원문링크|url",
+              "urlValue": "={{ $('Limit').item.json.link }}"
+            },
+            {
+              "key": "=발행일시|date",
+              "date": "={{ $('Limit').item.json.isoDate }}"
+            },
+            {
+              "key": "=Guid|rich_text",
+              "textContent": "={{ $('Limit').item.json.guid || $('Limit').item.json.link }}"
+            },
+            {
+              "key": "상태|select",
+              "selectValue": "요약실패"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        1584,
+        -128
+      ],
+      "id": "7fb7bd02-df15-40bc-b6af-56d80df0521a",
+      "name": "Create a database page1",
+      "credentials": {
+        "notionApi": {
+          "id": "xCu3z4vba4yjQ5F8",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "[알림] AI 기사 요약 실패",
+        "message": "오늘 수집된 기사의 Gemini AI 요약 중 오류가 발생했습니다. 노션 데이터베이스에 '요약실패' 상태로 저장되었으니 확인이 필요합니다.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1808,
+        -128
+      ],
+      "id": "6ab4bf8f-917e-4e56-b64b-cba83e40ad7c",
+      "name": "Send a message1",
+      "webhookId": "7fe11a9d-8f38-41dc-abb9-3693270a9e64",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "A9nDiuxkpHJ4gGIj",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Create a database page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a database page1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a database page1": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "e89eca7d-2c98-4f02-9750-9cdffd273204",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e16b70d76f597e3e785ace2cdf1256842fd688bf67221906981b1246ed8e8972"
+  },
+  "nodeGroups": [],
+  "id": "h6cIuUCKNMpYWp5z",
+  "tags": []
+}
